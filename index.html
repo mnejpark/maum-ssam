@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>마음쌤 — 근로자 마음건강 진단</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #002C5F; --blue: #00AAD2; --teal: #00BFAE;
+    --bg: #F0F5FA; --white: #FFFFFF; --text: #1a2a3a;
+    --muted: #8099B0; --border: #D8E8F3;
+    --shadow: 0 4px 24px rgba(0,44,95,0.10);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Noto Sans KR', sans-serif; background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; }
+
+  header {
+    background: var(--navy); padding: 0 24px; height: 58px;
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 12px rgba(0,0,0,0.18);
+  }
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo-icon { width: 32px; height: 32px; background: var(--blue); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+  .logo-text { font-size: 18px; font-weight: 700; color: #fff; }
+  .logo-sub { font-size: 10px; color: var(--blue); }
+  .header-badge { background: rgba(0,170,210,0.15); border: 1px solid rgba(0,170,210,0.35); color: var(--blue); font-size: 11px; padding: 4px 10px; border-radius: 20px; }
+
+  main { flex: 1; display: grid; grid-template-columns: 240px 1fr; gap: 18px; max-width: 1080px; width: 100%; margin: 0 auto; padding: 20px; overflow: hidden; }
+
+  .sidebar { display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
+  .card { background: var(--white); border-radius: 16px; padding: 18px; box-shadow: var(--shadow); border: 1px solid var(--border); }
+  .card-title { font-size: 10px; font-weight: 700; color: var(--navy); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 2px solid var(--bg); }
+
+  .stage-item { display: flex; align-items: center; gap: 9px; padding: 7px 9px; border-radius: 9px; margin-bottom: 3px; font-size: 12px; color: var(--muted); transition: all 0.3s; }
+  .stage-item.active { background: #EBF5FF; color: var(--navy); font-weight: 600; }
+  .stage-item.done { color: var(--teal); font-weight: 500; }
+  .stage-dot { width: 21px; height: 21px; border-radius: 50%; background: var(--bg); border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 9px; flex-shrink: 0; transition: all 0.3s; }
+  .stage-item.active .stage-dot { background: var(--navy); border-color: var(--navy); color: white; }
+  .stage-item.done .stage-dot { background: var(--teal); border-color: var(--teal); color: white; }
+
+  .score-item { margin-bottom: 12px; }
+  .score-lbl { display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 11.5px; }
+  .score-lbl span:last-child { font-weight: 700; color: var(--navy); }
+  .bar-bg { height: 7px; background: var(--bg); border-radius: 10px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 10px; transition: width 1s cubic-bezier(.4,0,.2,1); background: linear-gradient(90deg, var(--blue), var(--teal)); }
+  .bar-fill.danger { background: linear-gradient(90deg, #f97316, #ef4444); }
+  .bar-fill.warning { background: linear-gradient(90deg, #f59e0b, #eab308); }
+
+  .notice-card { background: linear-gradient(135deg, var(--navy), #1a4a7a); border: none; }
+  .notice-card .card-title { color: rgba(255,255,255,0.45); border-color: rgba(255,255,255,0.1); }
+  .notice-card p { font-size: 12px; color: rgba(255,255,255,0.8); line-height: 1.9; }
+
+  .chat-area { display: flex; flex-direction: column; background: var(--white); border-radius: 20px; box-shadow: var(--shadow); border: 1px solid var(--border); overflow: hidden; }
+  .chat-topbar { padding: 15px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; }
+  .ai-avatar { width: 38px; height: 38px; background: linear-gradient(135deg, var(--navy), var(--blue)); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+  .ai-info h4 { font-size: 14px; font-weight: 700; color: var(--navy); }
+  .ai-info p { font-size: 11px; color: var(--muted); }
+  .online { width: 8px; height: 8px; background: #22c55e; border-radius: 50%; margin-left: auto; box-shadow: 0 0 0 3px rgba(34,197,94,0.2); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{box-shadow:0 0 0 3px rgba(34,197,94,0.2)} 50%{box-shadow:0 0 0 6px rgba(34,197,94,0.08)} }
+
+  .messages { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+  .messages::-webkit-scrollbar { width: 4px; }
+  .messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .msg-row { display: flex; gap: 9px; align-items: flex-end; animation: fadeUp 0.3s both; }
+  .msg-row.user { flex-direction: row-reverse; }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+
+  .msg-avatar { width: 30px; height: 30px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0; }
+  .msg-row.ai .msg-avatar { background: linear-gradient(135deg, var(--navy), var(--blue)); }
+  .msg-row.user .msg-avatar { background: var(--bg); border: 1px solid var(--border); }
+
+  .bubble { max-width: 70%; padding: 12px 15px; border-radius: 15px; font-size: 13.5px; line-height: 1.75; word-break: keep-all; white-space: pre-wrap; }
+  .msg-row.ai .bubble { background: var(--bg); border-bottom-left-radius: 4px; }
+  .msg-row.user .bubble { background: var(--navy); color: white; border-bottom-right-radius: 4px; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; padding-left: 39px; margin-top: 6px; }
+  .chip { background: white; border: 1.5px solid var(--blue); color: var(--blue); border-radius: 20px; padding: 6px 13px; font-size: 12.5px; font-weight: 500; cursor: pointer; transition: all 0.18s; font-family: inherit; }
+  .chip:hover { background: var(--blue); color: white; transform: translateY(-1px); }
+  .chip:disabled { opacity: 0.4; cursor: default; transform: none; }
+
+  .typing-row { display: flex; gap: 9px; align-items: flex-end; }
+  .typing-bubble { background: var(--bg); border-radius: 15px; border-bottom-left-radius: 4px; padding: 13px 17px; display: flex; gap: 4px; }
+  .dot { width: 7px; height: 7px; background: var(--muted); border-radius: 50%; animation: bounce 1.2s infinite; }
+  .dot:nth-child(2) { animation-delay: .2s; }
+  .dot:nth-child(3) { animation-delay: .4s; }
+  @keyframes bounce { 0%,60%,100%{transform:translateY(0);opacity:.4} 30%{transform:translateY(-5px);opacity:1} }
+
+  .result-card { background: linear-gradient(135deg, var(--navy), #1a4a7a); border-radius: 16px; padding: 20px; color: white; margin-top: 8px; animation: fadeUp 0.4s both; }
+  .result-card h3 { font-size: 15px; font-weight: 700; color: var(--blue); margin-bottom: 14px; }
+  .result-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 13px; }
+  .result-row:last-of-type { border: none; }
+  .result-label { color: rgba(255,255,255,0.7); }
+  .badge { padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 700; }
+  .badge.safe { background: rgba(34,197,94,0.2); color: #4ade80; }
+  .badge.caution { background: rgba(245,158,11,0.2); color: #fcd34d; }
+  .badge.danger { background: rgba(239,68,68,0.2); color: #fca5a5; }
+  .result-tip { margin-top: 14px; padding: 12px 14px; background: rgba(0,170,210,0.15); border-radius: 10px; font-size: 12.5px; line-height: 1.7; border-left: 3px solid var(--blue); }
+
+  .input-area { padding: 14px 18px; border-top: 1px solid var(--border); display: flex; gap: 10px; align-items: flex-end; }
+  textarea { flex: 1; border: 1.5px solid var(--border); border-radius: 13px; padding: 11px 15px; font-family: inherit; font-size: 13.5px; color: var(--text); resize: none; outline: none; max-height: 100px; line-height: 1.5; background: var(--bg); transition: border-color 0.2s; }
+  textarea:focus { border-color: var(--blue); background: white; }
+  textarea::placeholder { color: var(--muted); }
+  .send-btn { width: 44px; height: 44px; background: var(--navy); border: none; border-radius: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; flex-shrink: 0; }
+  .send-btn:hover { background: var(--blue); }
+  .send-btn:disabled { opacity: 0.4; cursor: default; }
+  .send-btn svg { fill: white; }
+  .input-notice { font-size: 10.5px; color: var(--muted); text-align: center; margin-top: 5px; }
+
+  .no-data { text-align: center; color: var(--muted); font-size: 12px; line-height: 1.8; padding: 8px 0; }
+
+  @media(max-width:700px){
+    main{grid-template-columns:1fr;padding:12px;}
+    .sidebar{display:none;}
+    .chat-area{height:calc(100vh - 80px);}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🧠</div>
+    <div>
+      <div class="logo-text">마음쌤</div>
+      <div class="logo-sub">MAUM-SSAM by EJ IMPACT</div>
+    </div>
+  </div>
+  <div class="header-badge">현대차 근로자 마음건강 서비스</div>
+</header>
+
+<main>
+  <aside class="sidebar">
+    <div class="card">
+      <div class="card-title">진단 진행</div>
+      <div id="stageList">
+        <div class="stage-item active" id="st0"><div class="stage-dot">1</div>기본 상태 파악</div>
+        <div class="stage-item" id="st1"><div class="stage-dot">2</div>직무 스트레스</div>
+        <div class="stage-item" id="st2"><div class="stage-dot">3</div>번아웃 진단</div>
+        <div class="stage-item" id="st3"><div class="stage-dot">4</div>감정·수면 상태</div>
+        <div class="stage-item" id="st4"><div class="stage-dot">✓</div>결과 리포트</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">실시간 진단 지표</div>
+      <div id="scorePanel"><div class="no-data">대화를 시작하면<br>진단 지표가 표시됩니다</div></div>
+    </div>
+    <div class="card notice-card">
+      <div class="card-title">안내사항</div>
+      <p>🔒 모든 대화 익명 처리<br>📋 전문 심리척도 기반<br>⚠️ 전문 상담을 대체하지 않습니다</p>
+    </div>
+  </aside>
+
+  <div class="chat-area">
+    <div class="chat-topbar">
+      <div class="ai-avatar">🤖</div>
+      <div class="ai-info"><h4>마음쌤 AI</h4><p>근로자 마음건강 전문 진단 AI</p></div>
+      <div class="online"></div>
+    </div>
+    <div class="messages" id="messages"></div>
+    <div class="input-area">
+      <div style="flex:1">
+        <textarea id="inp" placeholder="메시지를 입력하거나 버튼을 눌러 답변하세요..." rows="1"
+          onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();send()}"
+          oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,100)+'px'"></textarea>
+        <div class="input-notice">💬 솔직하게 답할수록 정확한 진단이 가능합니다</div>
+      </div>
+      <button class="send-btn" id="sendBtn" onclick="send()">
+        <svg width="18" height="18" viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+      </button>
+    </div>
+  </div>
+</main>
+
+<script>
+let history = [], loading = false, stage = 0;
+
+const CHIPS = {
+  "어떠세요|어떤가요|기분|상태": ["많이 힘들어요","보통이에요","괜찮은 편이에요"],
+  "업무량|일이 많|바쁘": ["매우 많아요","적당해요","적은 편이에요"],
+  "수면|잠": ["잘 못 자요","가끔 못 자요","잘 자는 편이에요"],
+  "동료|관계|상사": ["좋지 않아요","그냥 그래요","좋은 편이에요"],
+  "의욕|의미|보람": ["전혀 없어요","가끔은 있어요","있는 편이에요"],
+  "집중|피로|지침": ["매우 힘들어요","조금 힘들어요","괜찮아요"],
+};
+
+function getChips(t){ for(const[p,c] of Object.entries(CHIPS)) if(new RegExp(p).test(t)) return c; return []; }
+function clean(t){ return t.replace(/<!--SCORES:.*?-->/s,'').trim(); }
+function parseScores(t){ const m=t.match(/<!--SCORES:(.*?)-->/s); if(!m) return null; try{return JSON.parse(m[1])}catch{return null} }
+function scroll(){ const m=document.getElementById('messages'); m.scrollTop=m.scrollHeight; }
+
+function setLoading(v){
+  loading=v;
+  document.getElementById('sendBtn').disabled=v;
+  document.getElementById('inp').disabled=v;
+  document.querySelectorAll('.chip').forEach(c=>c.disabled=v);
+}
+
+function updateStage(n){
+  const s=Math.min(Math.floor(n/3),4);
+  if(s===stage) return; stage=s;
+  for(let i=0;i<5;i++){
+    const el=document.getElementById('st'+i);
+    el.className='stage-item';
+    if(i<s) el.classList.add('done');
+    else if(i===s) el.classList.add('active');
+  }
+}
+
+function addMsg(role, text, chips, scores){
+  const msgs=document.getElementById('messages');
+  const row=document.createElement('div');
+  row.className='msg-row '+role;
+  const av=document.createElement('div');
+  av.className='msg-avatar'; av.textContent=role==='ai'?'🤖':'👤';
+  const bub=document.createElement('div');
+  bub.className='bubble'; bub.textContent=text;
+  if(role==='ai'){row.appendChild(av);row.appendChild(bub);}
+  else{row.appendChild(bub);row.appendChild(av);}
+  msgs.appendChild(row);
+
+  if(scores){
+    const badgeClass=l=>l==='위험'?'danger':l==='주의'?'caution':'safe';
+    const card=document.createElement('div');
+    card.className='result-card';
+    card.innerHTML=`<h3>📊 진단 결과 요약</h3>
+      ${[['직무 스트레스',scores.stress,scores.stressLevel],['번아웃 지수',scores.burnout,scores.burnoutLevel],['감정 상태',scores.mood,scores.moodLevel],['수면 품질',scores.sleep,scores.sleepLevel]]
+        .map(([l,v,lv])=>`<div class="result-row"><span class="result-label">${l}</span><span class="badge ${badgeClass(lv)}">${lv} (${v}점)</span></div>`).join('')}
+      <div class="result-tip">💡 ${scores.tip}</div>`;
+    msgs.appendChild(card);
+    updateScores(scores);
+  }
+
+  if(chips&&chips.length){
+    const cr=document.createElement('div'); cr.className='chips';
+    chips.forEach(c=>{
+      const btn=document.createElement('button'); btn.className='chip'; btn.textContent=c;
+      btn.onclick=()=>{ document.getElementById('inp').value=c; send(); };
+      cr.appendChild(btn);
+    });
+    msgs.appendChild(cr);
+  }
+  scroll();
+}
+
+function addTyping(){
+  const msgs=document.getElementById('messages');
+  const row=document.createElement('div'); row.className='typing-row'; row.id='typing';
+  row.innerHTML=`<div class="msg-avatar" style="width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#002C5F,#00AAD2);display:flex;align-items:center;justify-content:center;font-size:13px">🤖</div><div class="typing-bubble"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>`;
+  msgs.appendChild(row); scroll();
+}
+
+function updateScores(s){
+  const p=document.getElementById('scorePanel');
+  const barClass=l=>l==='위험'?'danger':l==='주의'?'warning':'';
+  const emoji=l=>l==='위험'?'🔴':l==='주의'?'🟡':'🟢';
+  p.innerHTML=[['직무 스트레스',s.stress,s.stressLevel],['번아웃 지수',s.burnout,s.burnoutLevel],['감정 상태',s.mood,s.moodLevel],['수면 품질',s.sleep,s.sleepLevel]]
+    .map(([l,v,lv])=>`<div class="score-item"><div class="score-lbl"><span>${emoji(lv)} ${l}</span><span>${v}</span></div><div class="bar-bg"><div class="bar-fill ${barClass(lv)}" style="width:${v}%"></div></div></div>`).join('');
+  // Mark final stage
+  for(let i=0;i<5;i++){const el=document.getElementById('st'+i);el.className='stage-item '+(i<4?'done':i===4?'active done':'');}
+}
+
+async function callAPI(msgs){
+  const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:msgs})});
+  const data=await res.json();
+  return data.text;
+}
+
+async function send(){
+  const inp=document.getElementById('inp');
+  const text=inp.value.trim(); if(!text||loading) return;
+  inp.value=''; inp.style.height='auto';
+  setLoading(true); addMsg('user',text);
+  const newHistory=[...history,{role:'user',content:text}];
+  addTyping();
+  try{
+    const aiText=await callAPI(newHistory);
+    document.getElementById('typing')?.remove();
+    history=[...newHistory,{role:'assistant',content:aiText}];
+    const sc=parseScores(aiText);
+    addMsg('ai',clean(aiText),getChips(aiText),sc);
+    updateStage(history.length);
+  }catch(e){
+    document.getElementById('typing')?.remove();
+    addMsg('ai','⚠️ 오류가 발생했어요. 잠시 후 다시 시도해주세요.');
+  }
+  setLoading(false);
+}
+
+(async()=>{
+  setLoading(true); addTyping();
+  const init=[{role:'user',content:'안녕하세요, 진단을 시작하고 싶어요.'}];
+  try{
+    const t=await callAPI(init);
+    document.getElementById('typing')?.remove();
+    history=[...init,{role:'assistant',content:t}];
+    addMsg('ai',clean(t),getChips(t));
+  }catch{
+    document.getElementById('typing')?.remove();
+    addMsg('ai','안녕하세요! 저는 마음쌤이에요. 오늘 하루 어떻게 지내고 계세요? 😊',['많이 힘들어요','보통이에요','괜찮아요']);
+  }
+  setLoading(false);
+})();
+</script>
+</body>
+</html>
